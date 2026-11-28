@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════
-//  LOGIQUE DU JEU — symboles, niveaux, lignes gagnantes, quêtes
+//  LOGIQUE DU JEU : symboles, niveaux, lignes gagnantes, quêtes
 // ════════════════════════════════════════════════════════
 
 export interface SymbolDef {
@@ -45,7 +45,7 @@ export function buildStrip(pool: SymbolDef[], n: number): SymbolDef[] {
 }
 
 // ════════════════════════════════════════════════════════
-//  NIVEAUX — difficulté progressive + atouts (perks)
+//  NIVEAUX : difficulté progressive + atouts (perks)
 // ════════════════════════════════════════════════════════
 export interface LevelDef {
   id: number;

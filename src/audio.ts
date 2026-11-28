@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════
-//  MOTEUR AUDIO — musique d'ambiance + effets sonores
+//  MOTEUR AUDIO : musique d'ambiance + effets sonores
 //  Tout est généré procéduralement via la Web Audio API.
 // ════════════════════════════════════════════════════════
 
@@ -7,7 +7,7 @@ type WindowWithWebkit = Window & { webkitAudioContext?: typeof AudioContext };
 
 const n2f = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-// Progression d'accords (La mineur — Fa — Do — Sol) : 4 mesures
+// Progression d'accords (La mineur, Fa, Do, Sol) : 4 mesures
 const PROG = [
   { root: 45, tri: [57, 60, 64] },
   { root: 41, tri: [53, 57, 60] },

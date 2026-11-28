@@ -239,7 +239,7 @@ export default function App() {
     if (creditsRef.current < betCost) {
       audio.resume();
       audio.noCredits();
-      setMessage("Crédits insuffisants — relancez votre cagnotte !");
+      setMessage("Crédits insuffisants : relancez votre cagnotte !");
       setMsgColor("#ef4444");
       setAuto(false);
       autoRef.current = false;
