@@ -789,6 +789,7 @@ export default function App() {
                 <button
                   onClick={() => { audio.click(); setLevel((l) => Math.max(0, l - 1)); }}
                   disabled={freeSpins > 0 || level === 0}
+                  aria-label="Diminuer la mise"
                   className="w-5 h-5 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
                   title="Diminuer la mise (Niveau précédent)"
                 >
@@ -800,6 +801,7 @@ export default function App() {
                 <button
                   onClick={() => { audio.click(); setLevel((l) => Math.min(LEVELS.length - 1, l + 1)); }}
                   disabled={freeSpins > 0 || level === LEVELS.length - 1 || credits < LEVELS[Math.min(LEVELS.length - 1, level + 1)].bet}
+                  aria-label="Augmenter la mise"
                   className="w-5 h-5 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
                   title="Augmenter la mise (Niveau suivant)"
                 >
