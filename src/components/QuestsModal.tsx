@@ -4,9 +4,10 @@ interface QuestsModalProps {
   quests: Quest[];
   progress: Record<string, number>;
   onClose: () => void;
+  onReset: () => void;
 }
 
-export function QuestsModal({ quests, progress, onClose }: QuestsModalProps) {
+export function QuestsModal({ quests, progress, onClose, onReset }: QuestsModalProps) {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md px-4 pointer-events-auto">
       <div className="glass-panel max-w-md w-full flex flex-col p-6 border-2 border-purple-400/50 shadow-2xl shadow-purple-500/20 animate-levelupPop">
@@ -99,6 +100,14 @@ export function QuestsModal({ quests, progress, onClose }: QuestsModalProps) {
             RETOURNER AU JEU 🎰
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onReset}
+          className="mt-4 w-full rounded-xl border border-red-500/40 bg-red-950/50 px-4 py-2 text-xs font-bold text-red-200 transition hover:bg-red-900/60 active:scale-95"
+        >
+          Réinitialiser la partie
+        </button>
       </div>
     </div>
   );

@@ -532,3 +532,13 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Mobile : le levier laisse la place au bouton Tourner, les rouleaux se resserrent. */
+@media (max-width: 640px) {
+  .lever-wrap { display: none; }
+  .reel-window-outer { width: 84px; }
+  .reel-cell { font-size: 2.6rem; }
+  .ctrl-btn { width: 38px !important; height: 38px !important; font-size: 0.95rem !important; }
+  .ctrl-btn span:last-child { font-size: 0.45rem !important; }
+}

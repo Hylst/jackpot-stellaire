@@ -21,6 +21,52 @@ import {
 
 const NUM_REELS = 3;
 const STRIP_LEN = 30;
+const BETS = [5, 10, 25, 50, 100, 200];
+const SAVE_KEY = 'hylst-jackpot-v1';
+
+interface SaveData {
+  level: number;
+  credits: number;
+  betIndex: number;
+  questProgress: Record<string, number>;
+  musicOn: boolean;
+  sfxOn: boolean;
+}
+
+function loadSave(): SaveData {
+  const fallback: SaveData = {
+    level: 0,
+    credits: LEVELS[0].start,
+    betIndex: 0,
+    questProgress: {},
+    musicOn: true,
+    sfxOn: true,
+  };
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<SaveData>;
+    const level = Number.isFinite(parsed.level) ? Math.max(0, Math.min(LEVELS.length - 1, Number(parsed.level))) : 0;
+    const credits = Number.isFinite(parsed.credits) ? Math.max(0, Number(parsed.credits)) : fallback.credits;
+    const betIndex = Number.isFinite(parsed.betIndex) ? Math.max(0, Math.min(BETS.length - 1, Number(parsed.betIndex))) : 0;
+    const questProgress: Record<string, number> = {};
+    if (parsed.questProgress && typeof parsed.questProgress === 'object') {
+      for (const [key, value] of Object.entries(parsed.questProgress)) {
+        if (Number.isFinite(value)) questProgress[key] = Math.max(0, Number(value));
+      }
+    }
+    return {
+      level,
+      credits,
+      betIndex,
+      questProgress,
+      musicOn: parsed.musicOn !== false,
+      sfxOn: parsed.sfxOn !== false,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 /* ── particules ── */
 interface Coin { id: number; x: number; y: number; vx: string; vy: string; rot: string; }
@@ -34,13 +80,16 @@ function makeStrips(rarity: number, scatterBoost = false): SymbolDef[][] {
 
 export default function App() {
   /* ── Game Progression State ── */
-  const [level, setLevel] = useState(0);
-  const levelRef = useRef(0);
+  const saved = useMemo(loadSave, []);
+  const [level, setLevel] = useState(saved.level);
+  const levelRef = useRef(saved.level);
   const lvl: LevelDef = LEVELS[level];
 
-  const [credits, setCredits] = useState(LEVELS[0].start);
-  const creditsRef = useRef(LEVELS[0].start);
+  const [credits, setCredits] = useState(saved.credits);
+  const creditsRef = useRef(saved.credits);
   const [creditKey, setCreditKey] = useState(0);
+  const [betIndex, setBetIndex] = useState(saved.betIndex);
+  const bet = BETS[betIndex];
 
   /* ── Reel Setup State ── */
   const [strips, setStrips] = useState<SymbolDef[][]>(() => makeStrips(LEVELS[0].rarity));
@@ -56,7 +105,7 @@ export default function App() {
 
   /* ── Quests Progress ── */
   const [quests] = useState<Quest[]>(INITIAL_QUESTS);
-  const [questProgress, setQuestProgress] = useState<Record<string, number>>({});
+  const [questProgress, setQuestProgress] = useState<Record<string, number>>(saved.questProgress);
   const [activeToast, setActiveToast] = useState<{ title: string; reward: number; icon: string } | null>(null);
 
   /* ── Spin State ── */
@@ -78,10 +127,11 @@ export default function App() {
   const [levelUp, setLevelUp] = useState<LevelDef | null>(null);
 
   /* ── System Toggles ── */
-  const [musicOn, setMusicOn] = useState(true);
-  const [sfxOn, setSfxOn] = useState(true);
+  const [musicOn, setMusicOn] = useState(saved.musicOn);
+  const [sfxOn, setSfxOn] = useState(saved.sfxOn);
   const [auto, setAuto] = useState(false);
   const autoRef = useRef(false);
+  const spinRef = useRef<() => void>(() => {});
   const [isFs, setIsFs] = useState(false);
 
   const coinId = useRef(0);
@@ -90,12 +140,25 @@ export default function App() {
 
   /* ── Credits sync ref callback ── */
   const applyCredits = useCallback((u: number | ((p: number) => number)) => {
-    setCredits((prev) => {
-      const v = typeof u === "function" ? (u as (p: number) => number)(prev) : u;
-      creditsRef.current = v;
-      return v;
-    });
+    const prev = creditsRef.current;
+    const v = typeof u === "function" ? (u as (p: number) => number)(prev) : u;
+    creditsRef.current = v;
+    setCredits(v);
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify({ level, credits, betIndex, questProgress, musicOn, sfxOn }));
+    } catch {
+      // Le jeu reste jouable sans sauvegarde.
+    }
+  }, [level, credits, betIndex, questProgress, musicOn, sfxOn]);
+
+  useEffect(() => {
+    if (!saved.musicOn && audio.musicEnabled) audio.toggleMusic();
+    if (!saved.sfxOn && audio.sfxEnabled) audio.toggleSfx();
+    // La synchronisation audio ne vaut qu'au montage.
+  }, [saved.musicOn, saved.sfxOn]);
 
   /* ── Quests Increment Helper ── */
   const addQuestProgress = useCallback((questId: string, amount = 1) => {
@@ -178,6 +241,7 @@ export default function App() {
     if (nl !== levelRef.current) {
       levelRef.current = nl;
       setLevel(nl);
+      setBetIndex(BETS.indexOf(LEVELS[nl].bet) >= 0 ? BETS.indexOf(LEVELS[nl].bet) : 0);
       setLevelUp(LEVELS[nl]);
       audio.levelUp();
       fireConfetti(130);
@@ -202,8 +266,9 @@ export default function App() {
       fireConfetti(80);
     } else if (prize.type === "freeSpins") {
       setFreeSpins((f) => f + prize.amount);
-      setFreeSpinsMult(levelRef.current >= 5 ? 3 : 2); // Perk check
-      setMessage(`🔥 INCROYABLE ! ${prize.amount} Tours Gratuits (Gains x2) activés !`);
+      const mult = levelRef.current >= 5 ? 3 : 2;
+      setFreeSpinsMult(mult);
+      setMessage(`🔥 INCROYABLE ! ${prize.amount} Tours Gratuits (Gains x${mult}) activés !`);
       setMsgColor("#ef4444");
       audio.freeSpinsStart();
       fireConfetti(100);
@@ -234,7 +299,7 @@ export default function App() {
 
     // Is it a Free Spin?
     const isFree = freeSpins > 0;
-    const betCost = isFree ? 0 : lvl.bet;
+    const betCost = isFree ? 0 : bet;
 
     if (creditsRef.current < betCost) {
       audio.resume();
@@ -334,13 +399,6 @@ export default function App() {
             col.forEach((sym) => { if (sym.id === "scatter") scatterCount++; });
           });
 
-          if (scatterCount >= 2) {
-            // Unlocked Bonus Wheel!
-            addQuestProgress("wheel_trigger", 1);
-            setShowWheel(true);
-            return;
-          }
-
           // 2. Check for paying win lines
           const wonCombinations: WinResult[] = [];
           let spinTotalGain = 0;
@@ -357,7 +415,7 @@ export default function App() {
               visibleGrid[2][line.cells[2]],
             ];
 
-            const match = checkCombination(rowSyms, line, lvl.bet, activeWildMult, activeFreeSpinsMult);
+            const match = checkCombination(rowSyms, line, bet, activeWildMult, activeFreeSpinsMult);
             if (match && match.payout > 0) {
               wonCombinations.push(match);
               spinTotalGain += match.payout;
@@ -369,7 +427,7 @@ export default function App() {
           if (wonCombinations.length > 0) {
             if (wildWinCount > 0) addQuestProgress("wild_wins_3", wildWinCount);
 
-            const isBigWin = spinTotalGain >= lvl.bet * 14 || hasJackpot;
+            const isBigWin = spinTotalGain >= bet * 14 || hasJackpot;
             if (isBigWin) addQuestProgress("big_win_2", 1);
 
             setResults(wonCombinations);
@@ -412,21 +470,30 @@ export default function App() {
             setMessage(
               isFree
                 ? `🔥 Tours Gratuits : Encore ${freeSpins - 1} chance(s)... 🔥`
-                : creditsRef.current < lvl.bet
+                : creditsRef.current < bet
                 ? "Cagnotte vide ! Cliquez sur Relancer."
                 : "Pas de combinaison ce coup-ci... Retentez ! 🎲"
             );
-            setMsgColor(isFree ? "#fca5a5" : creditsRef.current < lvl.bet ? "#f87171" : "#c084fc");
+            setMsgColor(isFree ? "#fca5a5" : creditsRef.current < bet ? "#f87171" : "#c084fc");
+          }
+
+          // La roue bonus se declenche apres l'affichage des gains.
+          if (scatterCount >= 2) {
+            addQuestProgress("wheel_trigger", 1);
+            window.setTimeout(() => setShowWheel(true), 1200);
+            return;
           }
 
           // Continue Auto-spin if configured
-          if (autoRef.current && (creditsRef.current >= lvl.bet || isFree) && !leveledUp && scatterCount < 2) {
-            window.setTimeout(() => spin(), turbo ? 700 : 1200);
+          if (autoRef.current && (creditsRef.current >= bet || isFree) && !leveledUp) {
+            window.setTimeout(() => spinRef.current(), turbo ? 700 : 1200);
           }
         }, turbo ? 400 : 700);
       }, delay);
     });
-  }, [spinning, freeSpins, lvl, addQuestProgress, heldReels, applyCredits, turbo, strips, finalRows, freeSpinsMult, tryLevelUp]);
+  }, [spinning, freeSpins, lvl, bet, addQuestProgress, heldReels, applyCredits, turbo, strips, finalRows, freeSpinsMult, tryLevelUp]);
+
+  spinRef.current = spin;
 
   /* ── Lignes gagnantes visibles ── */
   const winCellsForReel = useCallback((col: number): boolean[] => {
@@ -460,13 +527,30 @@ export default function App() {
     audio.click();
     setAuto((a) => { autoRef.current = !a; return !a; });
   };
-  const restartLevel = () => {
+  const restartGame = () => {
+    if (!window.confirm("Recommencer la partie ? La progression et les quêtes seront perdues.")) return;
     audio.resume();
     audio.click();
-    applyCredits(lvl.start);
+    levelRef.current = 0;
+    setLevel(0);
+    setBetIndex(0);
+    applyCredits(LEVELS[0].start);
     setCreditKey((k) => k + 1);
-    setMessage("Cagnotte relancée ! À vous de jouer 🍀");
+    setQuestProgress({});
+    setFreeSpins(0);
+    setFreeSpinsMult(1);
+    setTurbo(false);
+    setAuto(false);
+    autoRef.current = false;
+    setShowWheel(false);
+    setShowQuestsModal(false);
+    setResults([]);
+    setWinAmount(0);
+    setWinKind(null);
+    setHeldReels([false, false, false]);
+    setMessage("Nouvelle partie. Tirez le levier ! 🎰");
     setMsgColor("#ffd86b");
+    try { window.localStorage.removeItem(SAVE_KEY); } catch { /* rien a effacer */ }
   };
 
   /* ── Background Floating Trophies ── */
@@ -481,7 +565,7 @@ export default function App() {
   const isMaxLevel = lvl.gain === Infinity;
   const targetCredit = levelTarget(lvl);
   const progPct = isMaxLevel ? 100 : Math.max(0, Math.min(100, ((credits - lvl.start) / (targetCredit - lvl.start)) * 100));
-  const canSpin = !spinning && (credits >= lvl.bet || freeSpins > 0);
+  const canSpin = !spinning && (credits >= bet || freeSpins > 0);
   const accent = lvl.accent;
 
   return (
@@ -509,7 +593,7 @@ export default function App() {
 
       {/* ── BARRE DE CONTRÔLES SUPÉRIEURE ── */}
       <div className="w-full" style={{ maxWidth: 630 }}>
-        <div className="glass-panel flex items-center justify-between gap-3 px-4 py-3 shadow-xl" style={{ borderRadius: 20 }}>
+        <div className="glass-panel flex flex-wrap items-center justify-between gap-3 px-3 py-3 shadow-xl sm:px-4" style={{ borderRadius: 20 }}>
           {/* Section Trophée & Niveau */}
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -589,7 +673,7 @@ export default function App() {
         <div className="screw" style={{ bottom: 14, right: 14 }} />
 
         {/* EN-TÊTE / MARQUEE CASINO */}
-        <div className="machine-top pt-5 pb-4 px-6 text-center">
+        <div className="machine-top pt-5 pb-4 px-3 text-center sm:px-6">
           {/* Ampoules de casino */}
           <div className="flex justify-center gap-2 mb-3 flex-wrap">
             {Array.from({ length: 16 }).map((_, i) => (
@@ -619,7 +703,7 @@ export default function App() {
         </div>
 
         {/* ZONE REELS + BOUTONS FIGER + LEVIER */}
-        <div className="flex items-stretch justify-center gap-3 px-6 mt-5">
+        <div className="flex items-stretch justify-center gap-2 px-3 mt-5 sm:gap-3 sm:px-6">
           <div ref={cabinetRef} className="reel-cabinet flex-1 flex flex-col justify-between">
             {/* Ticker Jackpots & Scatters */}
             <div className="flex items-center justify-between mb-3 px-2 py-1 rounded-lg bg-black/60 border border-amber-400/20 text-[0.68rem] tracking-wider font-bold">
@@ -700,7 +784,7 @@ export default function App() {
 
         {/* AFFICHAGE DES RÉSULTATS ET GAINS */}
         <div
-          className="mx-6 mt-4 rounded-2xl flex items-center justify-center overflow-hidden shadow-inner"
+          className="mx-3 mt-4 rounded-2xl flex items-center justify-center overflow-hidden shadow-inner sm:mx-6"
           style={{
             height: 58,
             background: "linear-gradient(90deg,#07001a,#180b3d,#07001a)",
@@ -745,12 +829,12 @@ export default function App() {
         </div>
 
         {/* MESSAGE CENTRAL */}
-        <p className="text-center font-bold text-sm mt-3 px-6 transition-colors duration-300" style={{ color: msgColor, textShadow: `0 0 12px ${msgColor}88` }}>
+        <p className="text-center font-bold text-sm mt-3 px-6 transition-colors duration-300" style={{ color: msgColor, textShadow: `0 0 12px ${msgColor}88` }} role="status" aria-live="polite">
           {message}
         </p>
 
         {/* BOUTONS ET JAUGE DU BAS */}
-        <div className="px-6 mt-4 flex items-stretch gap-3">
+        <div className="px-3 mt-4 grid grid-cols-2 gap-2 sm:flex sm:items-stretch sm:gap-3 sm:px-6">
           {/* Bloc Crédits */}
           <div className="glass-panel px-4 py-2.5 flex flex-col justify-center items-start border border-purple-400/30" style={{ minWidth: 110 }}>
             <span className="text-[0.62rem] font-extrabold tracking-widest text-purple-300 block">CAGNOTTE</span>
@@ -765,7 +849,7 @@ export default function App() {
           <button
             onClick={spin}
             disabled={!canSpin}
-            className={`rounded-2xl font-black tracking-widest text-white transition-all duration-200 select-none shadow-xl ${
+            className={`col-span-2 order-first rounded-2xl font-black tracking-widest text-white transition-all duration-200 select-none shadow-xl sm:order-none sm:flex-1 ${
               canSpin
                 ? freeSpins > 0
                   ? "bg-gradient-to-r from-red-600 via-pink-600 to-red-600 animate-pulse hover:scale-[1.03] active:scale-95 border-2 border-pink-300 shadow-pink-600/40"
@@ -787,31 +871,31 @@ export default function App() {
               <span className="text-[0.6rem] font-extrabold tracking-widest text-purple-300 block mb-0.5">MISE</span>
               <div className="flex items-center justify-center gap-1.5">
                 <button
-                  onClick={() => { audio.click(); setLevel((l) => Math.max(0, l - 1)); }}
-                  disabled={freeSpins > 0 || level === 0}
+                  onClick={() => { audio.click(); setBetIndex((i) => Math.max(0, i - 1)); }}
+                  disabled={freeSpins > 0 || betIndex === 0}
                   aria-label="Diminuer la mise"
-                  className="w-5 h-5 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
-                  title="Diminuer la mise (Niveau précédent)"
+                  className="w-8 h-8 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
+                  title="Diminuer la mise"
                 >
                   -
                 </button>
                 <span className="font-black text-lg" style={{ color: accent, textShadow: `0 0 10px ${accent}` }}>
-                  {freeSpins > 0 ? "0 🎁" : `${lvl.bet} 🪙`}
+                  {freeSpins > 0 ? "0 🎁" : `${bet} 🪙`}
                 </span>
                 <button
-                  onClick={() => { audio.click(); setLevel((l) => Math.min(LEVELS.length - 1, l + 1)); }}
-                  disabled={freeSpins > 0 || level === LEVELS.length - 1 || credits < LEVELS[Math.min(LEVELS.length - 1, level + 1)].bet}
+                  onClick={() => { audio.click(); setBetIndex((i) => Math.min(BETS.length - 1, i + 1)); }}
+                  disabled={freeSpins > 0 || betIndex === BETS.length - 1 || credits < BETS[betIndex + 1]}
                   aria-label="Augmenter la mise"
-                  className="w-5 h-5 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
-                  title="Augmenter la mise (Niveau suivant)"
+                  className="w-8 h-8 rounded bg-purple-900/60 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center transition disabled:opacity-30 active:scale-90"
+                  title="Augmenter la mise"
                 >
                   +
                 </button>
               </div>
             </div>
-            {credits < lvl.bet && freeSpins === 0 && (
+            {credits < bet && freeSpins === 0 && (
               <button
-                onClick={restartLevel}
+                onClick={restartGame}
                 className="rounded-xl px-3 py-1.5 text-xs font-black tracking-wider transition hover:scale-105 active:scale-95 shadow-lg animate-bounce"
                 style={{ background: "linear-gradient(135deg,#10b981,#047857)", border: "2px solid #34d399", color: "#ecfdf5" }}
               >
@@ -822,17 +906,14 @@ export default function App() {
         </div>
 
         {/* LIGNES GAGNANTES LÉGENDE RAPIDE */}
-        <div className="glass-panel mx-6 mt-4 px-4 py-3 border border-purple-400/20">
+        <div className="glass-panel mx-3 mt-4 px-3 py-3 border border-purple-400/20 sm:mx-6 sm:px-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[0.62rem] font-black tracking-widest text-purple-300 uppercase">
               RAPPEL DES MULTIPLICATEURS DES 5 LIGNES
             </span>
-            <button
-              onClick={() => setShowWheel(true)}
-              className="text-[0.65rem] px-2 py-0.5 rounded font-bold text-amber-200 bg-amber-900/40 hover:bg-amber-800/60 border border-amber-500/40 transition active:scale-95 flex items-center gap-1"
-            >
-              🎡 Lancer la Roue Bonus
-            </button>
+            <span className="text-[0.65rem] px-2 py-0.5 rounded font-bold text-amber-200 bg-amber-900/40 border border-amber-500/40 flex items-center gap-1">
+              🎡 Roue : 2+ Bonus
+            </span>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
             {WIN_LINES.map((line) => {
@@ -853,7 +934,7 @@ export default function App() {
         </div>
 
         {/* LED LIGHTS CASINO TRAY */}
-        <div className="tray mx-6 mt-4 border-t border-purple-500/20">
+        <div className="tray mx-3 mt-4 border-t border-purple-500/20 sm:mx-6">
           {Array.from({ length: 11 }).map((_, i) => (
             <span
               key={i}
@@ -872,7 +953,10 @@ export default function App() {
       {/* PIED DE PAGE CRÉDITS */}
       <footer className="mt-6 text-center tracking-wider z-10 pb-6">
         <p className="text-[0.65rem] text-purple-400 font-medium">
-          🎰 Conçu par <span className="font-bold text-amber-300">Geoffroy Streit (Hylst)</span> avec l'assistance d'une IA ✦ Jouez avec modération • 18+
+          🎰 Conçu par <span className="font-bold text-amber-300">Geoffroy Streit (Hylst)</span> avec l'assistance d'une IA ✦ Graphismes générés par IA
+        </p>
+        <p className="mt-1 text-[0.6rem] text-purple-500/70">
+          Musique et sons synthétisés localement ✦ Jouez avec modération • 18+
         </p>
       </footer>
 
@@ -908,6 +992,7 @@ export default function App() {
           quests={quests}
           progress={questProgress}
           onClose={() => setShowQuestsModal(false)}
+          onReset={restartGame}
         />
       )}
 
@@ -964,8 +1049,11 @@ function CtrlBtn({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={label}
+      aria-label={label}
+      aria-pressed={active}
       className={`ctrl-btn flex-col ${active ? "on shadow-[0_0_14px_rgba(255,216,107,0.8)]" : ""}`}
       style={{ width: 48, height: 48, fontSize: "1.1rem", gap: 2 }}
     >
