@@ -32,6 +32,8 @@ interface SaveData {
   questProgress: Record<string, number>;
   musicOn: boolean;
   sfxOn: boolean;
+  freeSpins: number;
+  freeSpinsMult: number;
 }
 
 function loadSave(): SaveData {
@@ -42,6 +44,8 @@ function loadSave(): SaveData {
     questProgress: {},
     musicOn: true,
     sfxOn: true,
+    freeSpins: 0,
+    freeSpinsMult: 1,
   };
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
@@ -56,6 +60,8 @@ function loadSave(): SaveData {
         if (Number.isFinite(value)) questProgress[key] = Math.max(0, Number(value));
       }
     }
+    const freeSpins = Number.isFinite(parsed.freeSpins) ? Math.max(0, Math.floor(Number(parsed.freeSpins))) : 0;
+    const freeSpinsMult = parsed.freeSpinsMult === 3 ? 3 : parsed.freeSpinsMult === 2 ? 2 : 1;
     return {
       level,
       credits,
@@ -63,6 +69,8 @@ function loadSave(): SaveData {
       questProgress,
       musicOn: parsed.musicOn !== false,
       sfxOn: parsed.sfxOn !== false,
+      freeSpins,
+      freeSpinsMult: freeSpins > 0 ? freeSpinsMult : 1,
     };
   } catch {
     return fallback;
@@ -98,8 +106,8 @@ export default function App() {
   const [heldReels, setHeldReels] = useState<boolean[]>([false, false, false]);
 
   /* ── Active Features State ── */
-  const [freeSpins, setFreeSpins] = useState(0);
-  const [freeSpinsMult, setFreeSpinsMult] = useState(1);
+  const [freeSpins, setFreeSpins] = useState(saved.freeSpins);
+  const [freeSpinsMult, setFreeSpinsMult] = useState(saved.freeSpinsMult);
   const [turbo, setTurbo] = useState(false);
   const [showWheel, setShowWheel] = useState(false);
   const [showQuestsModal, setShowQuestsModal] = useState(false);
@@ -120,8 +128,12 @@ export default function App() {
   const [winKind, setWinKind] = useState<"jackpot" | "big" | "small" | null>(null);
 
   /* ── Messages & Visual Displays ── */
-  const [message, setMessage] = useState("Tirez le levier ou lancez les rouleaux ! 🎰");
-  const [msgColor, setMsgColor] = useState("#ffd86b");
+  const [message, setMessage] = useState(
+    saved.freeSpins > 0
+      ? `🔥 TOURS GRATUITS EN COURS (${saved.freeSpins} restants) 🔥`
+      : "Tirez le levier ou lancez les rouleaux ! 🎰"
+  );
+  const [msgColor, setMsgColor] = useState(saved.freeSpins > 0 ? "#f87171" : "#ffd86b");
   const [coins, setCoins] = useState<Coin[]>([]);
   const [confetti, setConfetti] = useState<Confetti[]>([]);
   const [flash, setFlash] = useState(false);
@@ -149,11 +161,13 @@ export default function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(SAVE_KEY, JSON.stringify({ level, credits, betIndex, questProgress, musicOn, sfxOn }));
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify({
+        level, credits, betIndex, questProgress, musicOn, sfxOn, freeSpins, freeSpinsMult,
+      }));
     } catch {
       // Le jeu reste jouable sans sauvegarde.
     }
-  }, [level, credits, betIndex, questProgress, musicOn, sfxOn]);
+  }, [level, credits, betIndex, questProgress, musicOn, sfxOn, freeSpins, freeSpinsMult]);
 
   useEffect(() => {
     if (!saved.musicOn && audio.musicEnabled) audio.toggleMusic();

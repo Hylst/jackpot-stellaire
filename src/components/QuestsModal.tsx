@@ -1,4 +1,5 @@
 import type { Quest } from "../game";
+import { useDialogFocus } from "../useDialogFocus";
 
 interface QuestsModalProps {
   quests: Quest[];
@@ -8,10 +9,14 @@ interface QuestsModalProps {
 }
 
 export function QuestsModal({ quests, progress, onClose, onReset }: QuestsModalProps) {
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose);
+
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md px-4 pointer-events-auto">
       <div
-        className="glass-panel max-w-md w-full flex flex-col p-6 border-2 border-purple-400/50 shadow-2xl shadow-purple-500/20 animate-levelupPop"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="glass-panel max-w-md w-full flex flex-col p-6 outline-none border-2 border-purple-400/50 shadow-2xl shadow-purple-500/20 animate-levelupPop"
         role="dialog"
         aria-modal="true"
         aria-label="Quêtes et missions"

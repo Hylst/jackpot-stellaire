@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { audio } from "../audio";
+import { useDialogFocus } from "../useDialogFocus";
 
 export interface WheelPrize {
   label: string;
@@ -23,6 +24,7 @@ interface BonusWheelProps {
 }
 
 export function BonusWheel({ onComplete }: BonusWheelProps) {
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [finishedPrize, setFinishedPrize] = useState<WheelPrize | null>(null);
@@ -75,7 +77,9 @@ export function BonusWheel({ onComplete }: BonusWheelProps) {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md px-4 pointer-events-auto">
       <div
-        className="glass-panel max-w-lg w-full flex flex-col items-center p-8 border-2 border-amber-400/60 shadow-2xl shadow-amber-500/20 text-center animate-levelupPop"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="glass-panel max-w-lg w-full flex flex-col items-center p-8 outline-none border-2 border-amber-400/60 shadow-2xl shadow-amber-500/20 text-center animate-levelupPop"
         role="dialog"
         aria-modal="true"
         aria-label="Roue de la fortune"
