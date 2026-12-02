@@ -74,7 +74,12 @@ export function BonusWheel({ onComplete }: BonusWheelProps) {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md px-4 pointer-events-auto">
-      <div className="glass-panel max-w-lg w-full flex flex-col items-center p-8 border-2 border-amber-400/60 shadow-2xl shadow-amber-500/20 text-center animate-levelupPop">
+      <div
+        className="glass-panel max-w-lg w-full flex flex-col items-center p-8 border-2 border-amber-400/60 shadow-2xl shadow-amber-500/20 text-center animate-levelupPop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Roue de la fortune"
+      >
         <div className="flex items-center gap-3 mb-2">
           <span className="text-3xl animate-spin">🎡</span>
           <h2 className="font-black text-2xl tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500">
@@ -127,7 +132,7 @@ export function BonusWheel({ onComplete }: BonusWheelProps) {
         {/* Controls / Display */}
         <div className="mt-8 w-full">
           {finishedPrize ? (
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/30 via-amber-400/40 to-amber-500/30 border border-amber-300 animate-pulse">
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/30 via-amber-400/40 to-amber-500/30 border border-amber-300 animate-pulse" aria-live="polite">
               <span className="text-xs uppercase tracking-widest font-bold text-amber-200 block mb-1">
                 🎉 RÉSULTAT DU TIRAGE 🎉
               </span>
