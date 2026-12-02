@@ -187,13 +187,37 @@ body {
 .reel-strip.blurred { filter: blur(2px); }
 
 .reel-cell {
-  height: 104px;
+  height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 3.2rem;
   user-select: none;
   position: relative;
+}
+
+/* Visuels locaux des symboles. La cellule fait 96 px, comme le calcul de
+   translation du rouleau et les lignes gagnantes. */
+.symbol-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 82px;
+  height: 82px;
+}
+.symbol-frame[data-fallback]::after {
+  content: attr(data-fallback);
+  font-size: 2.9rem;
+  line-height: 1;
+}
+.symbol-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 14px;
+  pointer-events: none;
+  user-select: none;
 }
 
 .reel-shade {
@@ -539,6 +563,8 @@ body {
   .lever-wrap { display: none; }
   .reel-window-outer { width: 84px; }
   .reel-cell { font-size: 2.6rem; }
+  .symbol-frame { width: 68px; height: 68px; }
+  .symbol-img { border-radius: 11px; }
   .ctrl-btn { width: 38px !important; height: 38px !important; font-size: 0.95rem !important; }
   .ctrl-btn span:last-child { font-size: 0.45rem !important; }
 }

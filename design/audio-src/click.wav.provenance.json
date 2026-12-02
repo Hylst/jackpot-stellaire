@@ -1,0 +1,31 @@
+{
+  "tool": "audiogen-online",
+  "tool_version": "0.2.0",
+  "created_utc": "2026-12-01T18:00:43+00:00",
+  "action": "sa3",
+  "backend": "sa3.cpp",
+  "model": "small-sfx",
+  "provider": null,
+  "inputs": {
+    "prompt": "soft crisp UI button click, short, no voice",
+    "variant": "small-sfx",
+    "label": "Stable Audio 3 Small-SFX",
+    "seconds": 1.0,
+    "steps": 8,
+    "seed": 3202,
+    "encoding": "q8_0",
+    "ae_encoding": "q8_0",
+    "models_dir": "D:\\0CODE\\OpenCode\\AudioGen\\models\\sa3",
+    "device": "CUDA0 (NVIDIA GeForce RTX 5070 Laptop GPU, 8.0 GB)",
+    "elapsed_s": 2.35,
+    "license": "Stability AI Community License (CA < 1 M$ pour usage commercial)",
+    "sample_rate": 44100,
+    "channels": 2,
+    "frames": 44100,
+    "duration_s": 1.0
+  },
+  "outputs": [
+    "D:\\0CODE\\0FINAL\\games\\jackpot-stellaire-game-development\\public\\audio\\click.wav"
+  ],
+  "license_note": "Vérifiez la licence sur la fiche du modèle et les CGU/crédits du provider avant publication ou usage commercial."
+}

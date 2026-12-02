@@ -3,6 +3,7 @@ import { Reel } from "./components/Reel";
 import { Lever } from "./components/Lever";
 import { BonusWheel, type WheelPrize } from "./components/BonusWheel";
 import { QuestsModal } from "./components/QuestsModal";
+import { SymbolIcon } from "./components/SymbolIcon";
 import { audio } from "./audio";
 import {
   SYMBOLS,
@@ -708,10 +709,12 @@ export default function App() {
             {/* Ticker Jackpots & Scatters */}
             <div className="flex items-center justify-between mb-3 px-2 py-1 rounded-lg bg-black/60 border border-amber-400/20 text-[0.68rem] tracking-wider font-bold">
               <span className="text-amber-300 flex items-center gap-1">
-                <span>🎁 2+ Bonus = Roue</span>
+                <SymbolIcon id="scatter" size={20} />
+                <span>2+ Bonus = Roue</span>
               </span>
               <span className="text-white flex items-center gap-1">
-                <span>🃏 Joker Wild (×{SYMBOLS.find((s) => s.id === "wild")?.payout})</span>
+                <SymbolIcon id="wild" size={20} />
+                <span>Joker Wild (×{SYMBOLS.find((s) => s.id === "wild")?.payout})</span>
               </span>
             </div>
 
@@ -819,8 +822,8 @@ export default function App() {
           ) : (
             <div className="flex gap-4 items-center overflow-x-auto px-2 max-w-full">
               {SYMBOLS.filter((s) => s.kind === "premium" || s.kind === "wild").map((s) => (
-                <span key={s.id} className="text-center flex flex-col items-center select-none" style={{ color: "#a288d6", fontSize: "0.62rem" }}>
-                  <div style={{ fontSize: "1.2rem" }}>{s.emoji}</div>
+                <span key={s.id} className="text-center flex flex-col items-center select-none" style={{ color: "#a288d6", fontSize: "0.62rem" }} title={s.label}>
+                  <SymbolIcon id={s.id} size={28} />
                   <div className="font-bold">×{s.payout}</div>
                 </span>
               ))}

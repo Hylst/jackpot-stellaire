@@ -1,0 +1,23 @@
+{
+  "generated": "2026-12-01",
+  "tool": "AudioGen MCP, Stable Audio 3 (sa3.cpp), GPU local",
+  "format": "MP3, 44,1 kHz stereo, libmp3lame q4",
+  "license": "Stability AI Community License (usage commercial autorise sous 1 M$ de revenu annuel). Provenance complete dans design/audio-src/*.provenance.json.",
+  "music": {
+    "file": "music-loop.mp3",
+    "duration_s": 30,
+    "loop": true
+  },
+  "sfx": {
+    "click": "click.mp3",
+    "lever": "lever.mp3",
+    "reel-stop": "reel-stop.mp3",
+    "coin": "coin.mp3",
+    "win": "win.mp3",
+    "big-win": "big-win.mp3",
+    "jackpot": "jackpot.mp3",
+    "no-credits": "no-credits.mp3",
+    "wheel-tick": "wheel-tick.mp3",
+    "free-spins": "free-spins.mp3"
+  }
+}

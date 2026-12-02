@@ -1,0 +1,31 @@
+{
+  "tool": "audiogen-online",
+  "tool_version": "0.2.0",
+  "created_utc": "2026-12-01T18:00:12+00:00",
+  "action": "sa3",
+  "backend": "sa3.cpp",
+  "model": "medium",
+  "provider": null,
+  "inputs": {
+    "prompt": "upbeat casino lounge music, retro slot machine glamour, brushed drums, upright bass, vibraphone, 112 BPM, seamless loop, instrumental, no vocals",
+    "variant": "medium",
+    "label": "Stable Audio 3 Medium",
+    "seconds": 30.0,
+    "steps": 8,
+    "seed": 4242,
+    "encoding": "q8_0",
+    "ae_encoding": "q8_0",
+    "models_dir": "D:\\0CODE\\OpenCode\\AudioGen\\models\\sa3",
+    "device": "CUDA0 (NVIDIA GeForce RTX 5070 Laptop GPU, 8.0 GB)",
+    "elapsed_s": 7.02,
+    "license": "Stability AI Community License (CA < 1 M$ pour usage commercial)",
+    "sample_rate": 44100,
+    "channels": 2,
+    "frames": 1323000,
+    "duration_s": 30.0
+  },
+  "outputs": [
+    "D:\\0CODE\\0FINAL\\games\\jackpot-stellaire-game-development\\public\\audio\\music-loop.wav"
+  ],
+  "license_note": "Vérifiez la licence sur la fiche du modèle et les CGU/crédits du provider avant publication ou usage commercial."
+}

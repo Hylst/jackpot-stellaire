@@ -1,0 +1,52 @@
+{
+  "generated": "2026-12-01",
+  "tool": "wainsfw, modele Z-Image Turbo GGUF via sdcpp, GPU local",
+  "format": "WebP 256x256, qualite 92, cadrage normalise",
+  "license_note": "Sorties generees localement, aucune image distante. Voir la fiche du modele Z-Image Turbo pour les termes d'utilisation.",
+  "symbols": {
+    "wild": {
+      "file": "wild.webp",
+      "label": "Joker Wild"
+    },
+    "scatter": {
+      "file": "scatter.webp",
+      "label": "Bonus"
+    },
+    "seven": {
+      "file": "seven.webp",
+      "label": "Fer a cheval"
+    },
+    "diamond": {
+      "file": "diamond.webp",
+      "label": "Diamant"
+    },
+    "bell": {
+      "file": "bell.webp",
+      "label": "Cloche"
+    },
+    "bar": {
+      "file": "bar.webp",
+      "label": "Lingot"
+    },
+    "star": {
+      "file": "star.webp",
+      "label": "Etoile"
+    },
+    "cherry": {
+      "file": "cherry.webp",
+      "label": "Cerise"
+    },
+    "lemon": {
+      "file": "lemon.webp",
+      "label": "Citron"
+    },
+    "grape": {
+      "file": "grape.webp",
+      "label": "Raisin"
+    },
+    "orange": {
+      "file": "orange.webp",
+      "label": "Orange"
+    }
+  }
+}

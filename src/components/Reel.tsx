@@ -76,7 +76,19 @@ export function Reel({ strip, spinning, stopping, finalRow, winCells }: ReelProp
           const win = !spinning && !stopping && vr >= 0 && winCells[vr];
           return (
             <div key={i} className={`reel-cell ${win ? "win-cell" : ""}`}>
-              <span className={win ? "symbol-win" : ""}>{sym.emoji}</span>
+              <span className={`symbol-frame ${win ? "symbol-win" : ""}`}>
+                <img
+                  src={sym.image}
+                  alt=""
+                  className="symbol-img"
+                  draggable={false}
+                  onError={(event) => {
+                    const frame = event.currentTarget.parentElement;
+                    event.currentTarget.style.display = "none";
+                    frame?.setAttribute("data-fallback", sym.emoji);
+                  }}
+                />
+              </span>
             </div>
           );
         })}

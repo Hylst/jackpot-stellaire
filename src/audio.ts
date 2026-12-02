@@ -25,6 +25,11 @@ export class AudioEngine {
   private nextTime = 0;
   private step = 0;
   private tempo = 108;
+  private buffers = new Map<string, AudioBuffer>();
+  private musicBuffer: AudioBuffer | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private musicWanted = false;
+  private preloadStarted = false;
   musicEnabled = true;
   sfxEnabled = true;
 
@@ -50,6 +55,89 @@ export class AudioEngine {
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
+
+    this.preloadSamples();
+  }
+
+  // Les MP3 locaux sont preferes aux sons de synthese. Si un fichier manque
+  // ou si le navigateur refuse de le decoder, chaque methode retombe sur son
+  // ancienne synthese Web Audio : aucun silence, aucun plantage.
+  private preloadSamples() {
+    if (this.preloadStarted || !this.ctx) return;
+    this.preloadStarted = true;
+    const ctx = this.ctx;
+    const names = ["click", "lever", "reel-stop", "coin", "win", "big-win", "jackpot", "no-credits", "wheel-tick", "free-spins"];
+
+    const decode = async (url: string): Promise<AudioBuffer | null> => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const data = await response.arrayBuffer();
+        return await ctx.decodeAudioData(data);
+      } catch {
+        return null;
+      }
+    };
+
+    names.forEach((name) => {
+      decode(`audio/${name}.mp3`).then((buffer) => {
+        if (buffer) this.buffers.set(name, buffer);
+      });
+    });
+
+    decode("audio/music-loop.mp3").then((buffer) => {
+      if (!buffer) return;
+      this.musicBuffer = buffer;
+      // La musique a pu demarrer en synthese avant la fin du chargement.
+      if (this.musicWanted && this.musicEnabled && this.ctx) {
+        this.stopProceduralMusic();
+        this.startSampleMusic();
+      }
+    });
+  }
+
+  private playSample(name: string, volume = 1): boolean {
+    if (!this.ctx || !this.sfxEnabled) return false;
+    const buffer = this.buffers.get(name);
+    if (!buffer) return false;
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+    source.buffer = buffer;
+    source.connect(gain).connect(this.sfxGain ?? this.master ?? this.ctx.destination);
+    source.start();
+    return true;
+  }
+
+  private startSampleMusic(): boolean {
+    if (!this.ctx || !this.musicBuffer || !this.master || this.musicSource) return false;
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    source.buffer = this.musicBuffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.55, this.ctx.currentTime + 0.6);
+    source.connect(gain).connect(this.master);
+    source.start();
+    this.musicSource = source;
+    return true;
+  }
+
+  private stopSampleMusic() {
+    if (!this.musicSource) return;
+    try {
+      this.musicSource.stop();
+    } catch {
+      // deja arrete
+    }
+    this.musicSource = null;
+  }
+
+  private stopProceduralMusic() {
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 
   resume() {
@@ -60,16 +148,18 @@ export class AudioEngine {
   // ─── musique ──────────────────────────────────────────
   startMusic() {
     this.ensure();
-    if (!this.ctx || !this.musicEnabled || this.timer !== null) return;
+    if (!this.ctx || !this.musicEnabled) return;
+    this.musicWanted = true;
+    if (this.startSampleMusic()) return;
+    if (this.timer !== null) return;
     this.nextTime = this.ctx.currentTime + 0.08;
     this.step = 0;
     this.timer = window.setInterval(() => this.schedule(), 25);
   }
   stopMusic() {
-    if (this.timer !== null) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
+    this.musicWanted = false;
+    this.stopProceduralMusic();
+    this.stopSampleMusic();
   }
   toggleMusic(): boolean {
     this.musicEnabled = !this.musicEnabled;
@@ -173,11 +263,15 @@ export class AudioEngine {
   }
   click() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("click", 0.7)) return;
     const t = this.now();
     this.tone(880, t, 0.06, "square", 0.18, this.sfxGain!);
   }
   lever() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("lever", 0.85)) return;
     const t = this.now();
     this.noiseHit(t, 0.5, "bandpass", 900, 1.2, 0.22);
     if (!this.ctx) return;
@@ -210,28 +304,38 @@ export class AudioEngine {
   }
   reelStop(i: number) {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("reel-stop", 0.75)) return;
     const t = this.now() + i * 0.001;
     this.tone(190 - i * 14, t, 0.14, "sine", 0.4, this.sfxGain!);
     this.noiseHit(t, 0.05, "highpass", 3000, 1, 0.18);
   }
   coin() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("coin", 0.7)) return;
     const t = this.now();
     this.tone(1320, t, 0.07, "sine", 0.22, this.sfxGain!);
     this.tone(1760, t + 0.06, 0.09, "sine", 0.2, this.sfxGain!);
   }
   win() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("win", 0.8)) return;
     const t = this.now();
     [72, 76, 79, 84].forEach((n, i) => this.tone(n2f(n), t + i * 0.08, 0.22, "sine", 0.22, this.sfxGain!));
   }
   bigWin() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("big-win", 0.85)) return;
     const t = this.now();
     [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => this.tone(n2f(n), t + i * 0.07, 0.28, "triangle", 0.22, this.sfxGain!));
   }
   jackpot() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("jackpot", 0.9)) return;
     const t = this.now();
     [60, 64, 67, 72, 76, 79, 84, 88, 91].forEach((n, i) =>
       this.tone(n2f(n), t + i * 0.09, 0.45, "triangle", 0.24, this.sfxGain!)
@@ -249,6 +353,8 @@ export class AudioEngine {
   }
   noCredits() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("no-credits", 0.75)) return;
     const t = this.now();
     if (!this.ctx) return;
     const o = this.ctx.createOscillator();
@@ -271,6 +377,8 @@ export class AudioEngine {
 
   wheelTick() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("wheel-tick", 0.65)) return;
     const t = this.now();
     this.noiseHit(t, 0.02, "highpass", 4000, 1, 0.2);
     this.tone(920, t, 0.02, "sine", 0.1, this.sfxGain!);
@@ -284,6 +392,8 @@ export class AudioEngine {
 
   freeSpinsStart() {
     if (!this.sfxEnabled) return;
+    this.ensure();
+    if (this.playSample("free-spins", 0.8)) return;
     const t = this.now();
     [60, 62, 64, 67, 69, 72, 74, 76, 79, 84].forEach((n, i) => this.tone(n2f(n), t + i * 0.06, 0.25, "sawtooth", 0.2, this.sfxGain!));
   }

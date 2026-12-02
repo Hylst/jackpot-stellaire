@@ -4,25 +4,28 @@
 
 export interface SymbolDef {
   id: string;
-  emoji: string;
+  emoji: string; // secours texte si l'image locale ne charge pas
+  image: string;
   label: string;
   base: number; // poids de base (plus élevé = plus fréquent)
   payout: number;
   kind?: "wild" | "scatter" | "premium" | "standard";
 }
 
+// Les visuels sont locaux (public/symbols) et generes sur le GPU de la machine.
+// Les identifiants historiques ne changent pas : seule l'illustration évolue.
 export const SYMBOLS: SymbolDef[] = [
-  { id: "wild",    emoji: "🃏", label: "Joker Wild", base: 1.5, payout: 100, kind: "wild" },
-  { id: "scatter", emoji: "🎁", label: "Bonus",      base: 2,   payout: 50,  kind: "scatter" },
-  { id: "seven",   emoji: "7️⃣", label: "Sept",       base: 2.5, payout: 80,  kind: "premium" },
-  { id: "diamond", emoji: "💎", label: "Diamant",    base: 4,   payout: 45,  kind: "premium" },
-  { id: "bell",    emoji: "🔔", label: "Cloche",     base: 6,   payout: 28,  kind: "premium" },
-  { id: "bar",     emoji: "🎰", label: "BAR",        base: 8,   payout: 22,  kind: "premium" },
-  { id: "star",    emoji: "⭐", label: "Étoile",     base: 11,  payout: 16,  kind: "standard" },
-  { id: "cherry",  emoji: "🍒", label: "Cerise",     base: 13,  payout: 12,  kind: "standard" },
-  { id: "lemon",   emoji: "🍋", label: "Citron",     base: 14,  payout: 9,   kind: "standard" },
-  { id: "grape",   emoji: "🍇", label: "Raisin",     base: 16,  payout: 7,   kind: "standard" },
-  { id: "orange",  emoji: "🍊", label: "Orange",     base: 16,  payout: 5,   kind: "standard" },
+  { id: "wild",    emoji: "🃏", image: "symbols/wild.webp",    label: "Joker Wild",     base: 1.5, payout: 100, kind: "wild" },
+  { id: "scatter", emoji: "🎁", image: "symbols/scatter.webp", label: "Bonus",          base: 2,   payout: 50,  kind: "scatter" },
+  { id: "seven",   emoji: "7️⃣", image: "symbols/seven.webp",   label: "Fer à cheval",   base: 2.5, payout: 80,  kind: "premium" },
+  { id: "diamond", emoji: "💎", image: "symbols/diamond.webp", label: "Diamant",        base: 4,   payout: 45,  kind: "premium" },
+  { id: "bell",    emoji: "🔔", image: "symbols/bell.webp",    label: "Cloche",         base: 6,   payout: 28,  kind: "premium" },
+  { id: "bar",     emoji: "🎰", image: "symbols/bar.webp",     label: "Lingot",         base: 8,   payout: 22,  kind: "premium" },
+  { id: "star",    emoji: "⭐", image: "symbols/star.webp",    label: "Étoile",         base: 11,  payout: 16,  kind: "standard" },
+  { id: "cherry",  emoji: "🍒", image: "symbols/cherry.webp",  label: "Cerise",         base: 13,  payout: 12,  kind: "standard" },
+  { id: "lemon",   emoji: "🍋", image: "symbols/lemon.webp",   label: "Citron",         base: 14,  payout: 9,   kind: "standard" },
+  { id: "grape",   emoji: "🍇", image: "symbols/grape.webp",   label: "Raisin",         base: 16,  payout: 7,   kind: "standard" },
+  { id: "orange",  emoji: "🍊", image: "symbols/orange.webp",  label: "Orange",         base: 16,  payout: 5,   kind: "standard" },
 ];
 
 // Construit un sac de symboles pondéré selon la rareté du niveau et les atouts.
