@@ -24,7 +24,7 @@ Le build est produit dans `dist/` et se publie sur https://games.hylst.fr/jackpo
 ## Assets
 
 - `public/symbols/` : onze symboles WebP 256 x 256 générés localement avec Z-Image Turbo (GPU local), manifeste et provenance dans `public/symbols/manifest.json`.
-- `public/audio/` : musique de boucle de 30 s et dix effets MP3 générés localement avec Stable Audio 3, manifeste dans `public/audio/manifest.json`.
+- `public/audio/` : musique de boucle de 30 s et dix effets MP3 générés localement par IA avec Stable Audio 3, manifeste dans `public/audio/manifest.json`.
 - `design/` : sources brutes et fichiers de provenance, non publiés dans le build.
 
 Licences : Stability AI Community License pour les audio (usage commercial autorisé sous 1 M$ de revenu annuel), voir `design/audio-src/*.provenance.json`. Les visuels sont des sorties générées localement ; voir la fiche du modèle Z-Image Turbo.
