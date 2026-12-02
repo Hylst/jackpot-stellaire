@@ -769,8 +769,12 @@ export default function App() {
               {[0, 1, 2].map((ri) => (
                 <button
                   key={ri}
+                  type="button"
                   onClick={() => toggleHold(ri)}
                   disabled={spinning || level < 1}
+                  aria-label={`Rouleau ${ri + 1} : ${heldReels[ri] ? "figé" : "figer"}`}
+                  aria-pressed={heldReels[ri]}
+                  title={`Rouleau ${ri + 1}`}
                   className={`btn-hold ${heldReels[ri] ? "active" : ""}`}
                 >
                   {heldReels[ri] ? "🔒 FIGÉ" : "🔓 FIGER"}
@@ -959,7 +963,7 @@ export default function App() {
           🎰 Conçu par <span className="font-bold text-amber-300">Geoffroy Streit (Hylst)</span> avec l'assistance d'une IA ✦ Graphismes générés par IA
         </p>
         <p className="mt-1 text-[0.6rem] text-purple-500/70">
-          Musique et effets générés localement ✦ Jouez avec modération • 18+
+          Musique et effets générés par IA, lus localement ✦ Jouez avec modération • 18+
         </p>
       </footer>
 
