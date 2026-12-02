@@ -469,7 +469,7 @@ body {
 ════════════════════════════════════════════════════════ */
 .btn-hold {
   display: flex; align-items: center; justify-content: center;
-  gap: 4px; height: 26px; border-radius: 6px;
+  gap: 4px; height: 32px; border-radius: 6px;
   font-size: 0.65rem; font-weight: 800; letter-spacing: 0.1em;
   text-transform: uppercase; cursor: pointer;
   background: linear-gradient(180deg, #38186b, #1f0a42);

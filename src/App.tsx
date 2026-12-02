@@ -959,7 +959,7 @@ export default function App() {
           🎰 Conçu par <span className="font-bold text-amber-300">Geoffroy Streit (Hylst)</span> avec l'assistance d'une IA ✦ Graphismes générés par IA
         </p>
         <p className="mt-1 text-[0.6rem] text-purple-500/70">
-          Musique et sons synthétisés localement ✦ Jouez avec modération • 18+
+          Musique et effets générés localement ✦ Jouez avec modération • 18+
         </p>
       </footer>
 
