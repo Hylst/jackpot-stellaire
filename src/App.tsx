@@ -24,8 +24,10 @@ const NUM_REELS = 3;
 const STRIP_LEN = 30;
 const BETS = [5, 10, 25, 50, 100, 200];
 const SAVE_KEY = 'hylst-jackpot-v1';
+const SAVE_VERSION = 2;
 
 interface SaveData {
+  version: number;
   level: number;
   credits: number;
   betIndex: number;
@@ -38,6 +40,7 @@ interface SaveData {
 
 function loadSave(): SaveData {
   const fallback: SaveData = {
+    version: SAVE_VERSION,
     level: 0,
     credits: LEVELS[0].start,
     betIndex: 0,
@@ -51,6 +54,9 @@ function loadSave(): SaveData {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<SaveData>;
+    // Les sauvegardes anterieures n'ont pas de version : elles valent v1.
+    const version = Number.isFinite(parsed.version) ? Number(parsed.version) : 1;
+    if (version > SAVE_VERSION) return fallback;
     const level = Number.isFinite(parsed.level) ? Math.max(0, Math.min(LEVELS.length - 1, Number(parsed.level))) : 0;
     const credits = Number.isFinite(parsed.credits) ? Math.max(0, Number(parsed.credits)) : fallback.credits;
     const betIndex = Number.isFinite(parsed.betIndex) ? Math.max(0, Math.min(BETS.length - 1, Number(parsed.betIndex))) : 0;
@@ -63,6 +69,7 @@ function loadSave(): SaveData {
     const freeSpins = Number.isFinite(parsed.freeSpins) ? Math.max(0, Math.floor(Number(parsed.freeSpins))) : 0;
     const freeSpinsMult = parsed.freeSpinsMult === 3 ? 3 : parsed.freeSpinsMult === 2 ? 2 : 1;
     return {
+      version: SAVE_VERSION,
       level,
       credits,
       betIndex,
@@ -162,6 +169,7 @@ export default function App() {
   useEffect(() => {
     try {
       window.localStorage.setItem(SAVE_KEY, JSON.stringify({
+        version: SAVE_VERSION,
         level, credits, betIndex, questProgress, musicOn, sfxOn, freeSpins, freeSpinsMult,
       }));
     } catch {
