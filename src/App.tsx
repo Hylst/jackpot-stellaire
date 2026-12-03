@@ -183,6 +183,20 @@ export default function App() {
     // La synchronisation audio ne vaut qu'au montage.
   }, [saved.musicOn, saved.sfxOn]);
 
+  /* ── Le jackpot ne doit jamais condamner l'écran ── */
+  useEffect(() => {
+    if (winKind !== "jackpot") return;
+    const timer = window.setTimeout(() => setWinKind(null), 3200);
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") setWinKind(null);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", dismiss);
+    };
+  }, [winKind]);
+
   /* ── Quests Increment Helper ── */
   const addQuestProgress = useCallback((questId: string, amount = 1) => {
     setQuestProgress((prev) => {
@@ -302,6 +316,10 @@ export default function App() {
       fireConfetti(70);
     }
     tryLevelUp();
+    // La roue interrompt la boucle auto : on la relance apres le prix.
+    if (autoRef.current) {
+      window.setTimeout(() => spinRef.current(), 800);
+    }
   }, [applyCredits, fireCoins, fireConfetti, tryLevelUp]);
 
   /* ── Toggle Reel Hold ── */
@@ -503,7 +521,12 @@ export default function App() {
           // La roue bonus se declenche apres l'affichage des gains.
           if (scatterCount >= 2) {
             addQuestProgress("wheel_trigger", 1);
-            window.setTimeout(() => setShowWheel(true), 1200);
+            // La roue passe devant : on retire la celebration de jackpot pour
+            // eviter deux calques empiles et un ecran qui semble fige.
+            window.setTimeout(() => {
+              setWinKind(null);
+              setShowWheel(true);
+            }, 1200);
             return;
           }
 
@@ -1027,7 +1050,11 @@ export default function App() {
 
       {/* TOAST JACKPOT CELEBRATION */}
       {winKind === "jackpot" && (
-        <div className="fixed inset-0 z-[180] flex items-center justify-center pointer-events-none bg-black/60 backdrop-blur-sm animate-levelupPop">
+        <div
+          className="fixed inset-0 z-[180] flex items-center justify-center pointer-events-none bg-black/60 backdrop-blur-sm animate-levelupPop"
+          role="status"
+          aria-live="assertive"
+        >
           <div className="jackpot-text text-center p-8 glass-panel border-4 border-amber-400 shadow-[0_0_60px_#ffd86b]">
             <div className="text-4xl mb-2 animate-bounce">🎉 🏆 🎉</div>
             <div className="neon-title font-black" style={{ fontSize: "clamp(3.5rem, 15vw, 7.5rem)", color: "#ffd86b", letterSpacing: "0.05em" }}>

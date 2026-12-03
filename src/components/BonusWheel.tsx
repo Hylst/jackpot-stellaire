@@ -29,10 +29,17 @@ export function BonusWheel({ onComplete }: BonusWheelProps) {
   const [rotation, setRotation] = useState(0);
   const [finishedPrize, setFinishedPrize] = useState<WheelPrize | null>(null);
   const audioInterval = useRef<number | null>(null);
+  const spinTimer = useRef<number | null>(null);
+  const completeTimer = useRef<number | null>(null);
+  const mounted = useRef(true);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       if (audioInterval.current) clearInterval(audioInterval.current);
+      if (spinTimer.current) clearTimeout(spinTimer.current);
+      if (completeTimer.current) clearTimeout(completeTimer.current);
     };
   }, []);
 
@@ -62,14 +69,15 @@ export function BonusWheel({ onComplete }: BonusWheelProps) {
     }, 180);
 
     // End spinning
-    setTimeout(() => {
+    spinTimer.current = window.setTimeout(() => {
+      if (!mounted.current) return;
       if (audioInterval.current) clearInterval(audioInterval.current);
       setSpinning(false);
       setFinishedPrize(prize);
       audio.wheelWin();
 
-      setTimeout(() => {
-        onComplete(prize);
+      completeTimer.current = window.setTimeout(() => {
+        if (mounted.current) onComplete(prize);
       }, 2500);
     }, 4500);
   };
